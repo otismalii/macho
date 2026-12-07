@@ -1,0 +1,12 @@
+*.iml
+.gradle/
+.idea/
+local.properties
+.DS_Store
+/build/
+/app/build/
+/captures/
+/.externalNativeBuild/
+/.cxx/
+app/src/main/assets/models/mirage.cact
+app/src/main/cpp/vendor/cactus-android-arm64/
