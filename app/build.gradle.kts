@@ -7,6 +7,7 @@ val machoWithCactus = providers.gradleProperty("machoWithCactus").orElse("false"
 android {
     namespace = "ke.wulfzzbyte.machoplus"
     compileSdk = 36
+    ndkVersion = "27.0.12077973"
     defaultConfig {
         applicationId = "ke.wulfzzbyte.machoplus"
         minSdk = 26
