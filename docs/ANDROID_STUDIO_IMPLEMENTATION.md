@@ -22,7 +22,7 @@
 - Kotlin 2.2.21
 - Compose BOM 2026.04.01 (Compose 1.11 line)
 - CameraX 1.7.0
-- Lifecycle Runtime Compose 2.11.0
+- Lifecycle Runtime Compose 2.9.4
 - JDK 17
 - compileSdk / targetSdk 36
 - Android NDK 27.0.12077973
@@ -43,7 +43,7 @@ Build and tests:
 
     ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug -PmachoWithCactus=true
 
-The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. It is unsigned and intended for development/testing; this workflow does not publish it.
+The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. It is debug-signed with the development key and intended for testing; it is not a Play Store release.
 
 ## Runtime assets
 

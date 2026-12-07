@@ -56,10 +56,12 @@ internal fun ReceiveStockScreen(
     val lines = remember { mutableStateListOf<StockIntakeLineDraft>() }
 
     LaunchedEffect(initialPhotoPath) {
-        if (initialPhotoPath != null && initialPhotoPath != photoPath) {
-            photoPath = initialPhotoPath
-            rawMirageJson = ""
-            lines.clear()
+        if (initialPhotoPath != null) {
+            if (initialPhotoPath != photoPath) {
+                photoPath = initialPhotoPath
+                rawMirageJson = ""
+                lines.clear()
+            }
             status = "Photo ready. Analyse it or add stock lines manually."
         }
     }

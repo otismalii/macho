@@ -46,5 +46,5 @@
 
 - [ ] No sign-in, backend, cloud sync, M-Pesa, eTIMS or POS integration.
 - [ ] No internet permission is required by the installed MVP.
-- [ ] CI uploads an unsigned debug APK artifact only.
+- [ ] CI uploads a debug-signed test APK artifact only.
 - [ ] No merge, deployment or Play Store publishing is performed.

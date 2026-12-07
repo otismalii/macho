@@ -31,7 +31,7 @@ Run the asset bootstrap first. It downloads immutable upstream revisions and ver
     bash scripts/fetch_mirage_assets.sh
     ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug -PmachoWithCactus=true
 
-The resulting unsigned debug APK is:
+The resulting debug-signed APK (development key, not a Play Store release) is:
 
     app/build/outputs/apk/debug/app-debug.apk
 
