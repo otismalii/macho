@@ -1,39 +1,50 @@
-# MVP acceptance criteria
+# Macho+ MVP acceptance tests
 
-## Android shell
-- [ ] Gradle sync succeeds with pinned toolchain.
-- [ ] Debug build succeeds with machoWithCactus=false.
-- [ ] App launches on Android API 26+.
-- [ ] Camera permission requested only when camera is opened.
-- [ ] Camera preview and still capture work on a physical phone.
-- [ ] Gallery import works.
-- [ ] App remains usable when camera permission is denied.
+## Build and packaging
 
-## Model asset
-- [ ] Pinned model download completes.
-- [ ] SHA-256 matches recorded digest.
-- [ ] Asset is packaged without compression.
-- [ ] Model is copied to app-private files and re-verified before native loading.
-- [ ] Missing/corrupt asset produces a clear error.
+- [ ] Bootstrap Cactus runtime and Mirage model from the pinned revisions.
+- [ ] Verify runtime archive and model SHA-256 values.
+- [ ] Run `:app:testDebugUnitTest`.
+- [ ] Build debug APK with `-PmachoWithCactus=true`.
+- [ ] Verify APK contains `assets/models/mirage.cact`.
+- [ ] Verify APK contains `lib/arm64-v8a/libmacho_jni.so`.
+- [ ] Verify native linker has no unresolved Cactus symbols.
 
-## Native runtime
-- [ ] Exact Cactus release and Android ABI are recorded.
-- [ ] Header and static library come from the same build.
-- [ ] cactus_load succeeds.
-- [ ] Model capability check identifies Mirage.
-- [ ] Known image produces structured JSON on physical ARM64.
-- [ ] Repeated calls remain serialized and do not crash.
-- [ ] Native errors surface without stale output.
+## Camera and image import
 
-## Retail workflow
-- [ ] Model suggestions are visibly provisional.
-- [ ] Staff can edit labels.
-- [ ] Quantity, unit, cost and supplier reference require manual confirmation.
-- [ ] AI output never automatically mutates stock.
-- [ ] Persistence/export tested before public pilot.
+- [ ] First camera use requests permission.
+- [ ] Denied camera permission can be retried without app crash.
+- [ ] Rear camera preview opens and still capture saves privately.
+- [ ] Gallery picker imports a supported image without broad storage permission.
+- [ ] EXIF rotation is applied.
+- [ ] Large photos are downscaled before RGB conversion.
+- [ ] No camera/photo data is transmitted to a network.
 
-## Field validation
-- [ ] Test with 3–5 consenting retailers and representative phone hardware.
-- [ ] Record inference time, memory, battery and thermal behaviour.
-- [ ] Record label/OCR accept, edit and reject rates.
-- [ ] Obtain repeat-use and willingness-to-pay feedback.
+## Mirage runtime
+
+- [ ] App copies embedded Mirage weights into app-private storage.
+- [ ] Model SHA-256 is verified before native load.
+- [ ] Native runtime reports `CACTUS_VISION`.
+- [ ] Real image produces a non-empty Mirage JSON result on ARM64 device.
+- [ ] Detected objects become editable suggestions.
+- [ ] OCR text does not become an inventory item.
+- [ ] Native/model errors are surfaced; no fake/demo predictions are shown.
+
+## Stock review and persistence
+
+- [ ] AI suggestion cannot be saved while unconfirmed.
+- [ ] Product name, quantity, unit and unit cost are required.
+- [ ] Zero/negative quantities and negative costs are rejected.
+- [ ] Supplier name and source photo are required.
+- [ ] User can add a manual line when no object is detected.
+- [ ] Receipt, receipt lines and inventory updates commit in a single transaction.
+- [ ] Matching product + unit quantity is increased; different units remain separate.
+- [ ] Restart preserves inventory and receipt history.
+- [ ] Mirage result alone never changes stock.
+
+## Scope boundary
+
+- [ ] No sign-in, backend, cloud sync, M-Pesa, eTIMS or POS integration.
+- [ ] No internet permission is required by the installed MVP.
+- [ ] CI uploads an unsigned debug APK artifact only.
+- [ ] No merge, deployment or Play Store publishing is performed.

@@ -1,7 +1,9 @@
-# Cactus Android ARM64 vendor artifacts
+# Cactus Android ARM64 runtime
 
-Native inference remains disabled until the matching runtime files are added:
-- app/src/main/cpp/vendor/cactus-android-arm64/cactus.h
-- app/src/main/cpp/vendor/cactus-android-arm64/libcactus.a
+The matching Cactus 4.0.0 C API header is tracked at:
 
-Both must come from one exact runtime build. Record source revision, SHA-256, ABI and licence in docs/RUNTIME_INTEGRATION.md before enabling -PmachoWithCactus=true.
+- `cactus-android-arm64/cactus.h`
+
+The binary `cactus-android-arm64/libcactus.a` is fetched by `scripts/fetch_mirage_assets.sh` from immutable upstream revision `1a028f5a3972b67dd8d8752f882113d475e7ec4c`.
+
+The archive SHA-256 is recorded in `docs/RUNTIME_INTEGRATION.md`. The build fails closed when the native archive is not available. Do not pair this header with an archive from a different runtime release.

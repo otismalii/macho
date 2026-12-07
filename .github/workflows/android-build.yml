@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   assemble-debug:
-    name: Assemble debug APK (runtime stub)
+    name: Test and assemble Mirage-enabled debug APK
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -27,8 +27,6 @@ jobs:
           java-version: "17"
           cache: gradle
 
-      # Do not request the removed legacy SDK "tools" package. Modern runners
-      # provide cmdline-tools; platform-tools is the only extra package needed here.
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
@@ -42,11 +40,23 @@ jobs:
             "ndk;27.0.12077973" \
             "cmake;3.22.1"
 
+      - name: Fetch and verify pinned Cactus runtime and Mirage model
+        run: bash scripts/fetch_mirage_assets.sh
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Assemble debug APK
-        run: ./gradlew --no-daemon :app:assembleDebug -PmachoWithCactus=false
+      - name: Run JVM unit tests
+        run: ./gradlew --no-daemon :app:testDebugUnitTest
+
+      - name: Assemble debug APK with Mirage runtime
+        run: ./gradlew --no-daemon :app:assembleDebug -PmachoWithCactus=true
+
+      - name: Verify embedded model and native bridge
+        run: |
+          test -s app/build/outputs/apk/debug/app-debug.apk
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q 'assets/models/mirage.cact'
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q 'lib/arm64-v8a/libmacho_jni.so'
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4

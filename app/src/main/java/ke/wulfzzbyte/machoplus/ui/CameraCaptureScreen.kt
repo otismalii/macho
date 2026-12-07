@@ -23,60 +23,138 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import ke.wulfzzbyte.machoplus.core.vision.ImageFiles
 import java.io.File
 
 @Composable
-internal fun CameraCaptureScreen(onPhotoCaptured: (File) -> Unit, onClose: () -> Unit) {
+internal fun CameraCaptureScreen(
+    onPhotoCaptured: (File) -> Unit,
+    onError: (String) -> Unit,
+    onClose: () -> Unit
+) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
-    val previewView = remember { PreviewView(context).apply { scaleType = PreviewView.ScaleType.FILL_CENTER } }
+    val previewView = remember {
+        PreviewView(context).apply { scaleType = PreviewView.ScaleType.FILL_CENTER }
+    }
     var capture by remember { mutableStateOf<ImageCapture?>(null) }
     var ready by remember { mutableStateOf(false) }
     var issue by remember { mutableStateOf<String?>(null) }
-    var permitted by remember { mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }
-    val requestPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        permitted = granted
-        if (!granted) issue = "Camera permission was not granted."
+    var permitted by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+                PackageManager.PERMISSION_GRANTED
+        )
     }
-    LaunchedEffect(Unit) { if (!permitted) requestPermission.launch(Manifest.permission.CAMERA) }
+
+    val requestPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        permitted = granted
+        issue = if (granted) null else "Camera permission was not granted. You can retry below."
+    }
+
+    LaunchedEffect(Unit) {
+        if (!permitted) requestPermission.launch(Manifest.permission.CAMERA)
+    }
+
     DisposableEffect(permitted, previewView, owner) {
         var provider: ProcessCameraProvider? = null
+        var disposed = false
+
         if (permitted) {
             val future = ProcessCameraProvider.getInstance(context)
             future.addListener({
                 try {
-                    provider = future.get()
-                    val preview = Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
-                    val photoCapture = ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY).build()
-                    provider?.unbindAll()
-                    provider?.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, preview, photoCapture)
+                    val cameraProvider = future.get()
+                    if (disposed) {
+                        cameraProvider.unbindAll()
+                        return@addListener
+                    }
+                    provider = cameraProvider
+                    val preview = Preview.Builder().build().also {
+                        it.setSurfaceProvider(previewView.surfaceProvider)
+                    }
+                    val photoCapture = ImageCapture.Builder()
+                        .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
+                        .build()
+                    cameraProvider.unbindAll()
+                    cameraProvider.bindToLifecycle(
+                        owner,
+                        CameraSelector.DEFAULT_BACK_CAMERA,
+                        preview,
+                        photoCapture
+                    )
                     capture = photoCapture
                     ready = true
                     issue = null
-                } catch (e: Exception) { issue = "Camera could not start: " + (e.message ?: "unknown error") }
+                } catch (error: Exception) {
+                    issue = "Camera could not start: ${error.message ?: "unknown error"}"
+                }
             }, ContextCompat.getMainExecutor(context))
         }
-        onDispose { provider?.unbindAll(); capture = null; ready = false }
+
+        onDispose {
+            disposed = true
+            provider?.unbindAll()
+            capture = null
+            ready = false
+        }
     }
+
     Box(Modifier.fillMaxSize()) {
-        if (permitted) AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize())
-        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (permitted) {
+            AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize())
+        }
+        Column(
+            Modifier.align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             issue?.let { Text(it) }
+            if (!permitted) {
+                Button(onClick = { requestPermission.launch(Manifest.permission.CAMERA) }) {
+                    Text("Allow camera")
+                }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(onClick = onClose, modifier = Modifier.weight(1f)) { Text("Cancel") }
-                Button(enabled = ready && capture != null, onClick = { savePhoto(context, capture, onPhotoCaptured) }, modifier = Modifier.weight(1f)) { Text("Capture") }
+                OutlinedButton(onClick = onClose, modifier = Modifier.weight(1f)) {
+                    Text("Cancel")
+                }
+                Button(
+                    enabled = ready && capture != null,
+                    onClick = { savePhoto(context, capture, onPhotoCaptured, onError) },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Capture photo")
+                }
             }
         }
     }
 }
 
-private fun savePhoto(context: Context, capture: ImageCapture?, onSaved: (File) -> Unit) {
+private fun savePhoto(
+    context: Context,
+    capture: ImageCapture?,
+    onSaved: (File) -> Unit,
+    onError: (String) -> Unit
+) {
     val imageCapture = capture ?: return
-    val folder = File(context.cacheDir, "captures").apply { mkdirs() }
-    val photo = File(folder, "macho_" + System.currentTimeMillis() + ".jpg")
+    val photo = ImageFiles.cameraDestination(context)
     val output = ImageCapture.OutputFileOptions.Builder(photo).build()
-    imageCapture.takePicture(output, ContextCompat.getMainExecutor(context), object : ImageCapture.OnImageSavedCallback {
-        override fun onImageSaved(results: ImageCapture.OutputFileResults) { onSaved(photo) }
-        override fun onError(exception: ImageCaptureException) { photo.delete() }
-    })
+    imageCapture.takePicture(
+        output,
+        ContextCompat.getMainExecutor(context),
+        object : ImageCapture.OnImageSavedCallback {
+            override fun onImageSaved(results: ImageCapture.OutputFileResults) {
+                onSaved(photo)
+            }
+
+            override fun onError(exception: ImageCaptureException) {
+                photo.delete()
+                onError(exception.message ?: "Camera capture failed.")
+            }
+        }
+    )
 }
