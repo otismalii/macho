@@ -27,8 +27,12 @@ jobs:
           java-version: "17"
           cache: gradle
 
+      # Do not request the removed legacy SDK "tools" package. Modern runners
+      # provide cmdline-tools; platform-tools is the only extra package needed here.
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - name: Install Android SDK, NDK and CMake
         run: |
